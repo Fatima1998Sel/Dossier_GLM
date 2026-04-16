@@ -1,0 +1,123 @@
+"1","
+"
+"1","  Binaries will be installed
+"
+"2","essai de l'URL 'https://cran.rstudio.com/bin/windows/contrib/4.3/gtable_0.3.6.zip'
+"
+"2","Content type 'application/zip'"
+"2"," length 248640 bytes (242 KB)
+"
+"2","downloaded 242 KB
+
+"
+"2","essai de l'URL 'https://cran.rstudio.com/bin/windows/contrib/4.3/S7_0.2.0.zip'
+"
+"2","Content type 'application/zip'"
+"2"," length 344354 bytes (336 KB)
+"
+"2","downloaded 336 KB
+
+"
+"1","le package ‘gtable’ a été décompressé et les sommes MD5 ont été vérifiées avec succés
+"
+"1","le package ‘S7’ a été décompressé et les sommes MD5 ont été vérifiées avec succés
+"
+"1","
+"
+"1",""
+"1","Les packages binaires téléchargés sont dans
+	C:\Users\selmani\AppData\Local\Temp\Rtmpq66fab\downloaded_packages"
+"1",""
+"1","
+"
+"2","installation des packages sources ‘scales’, ‘ggplot2’
+
+"
+"2","essai de l'URL 'https://cran.rstudio.com/src/contrib/scales_1.4.0.tar.gz'
+"
+"2","Content type 'application/x-gzip'"
+"2"," length 328671 bytes (320 KB)
+"
+"2","downloaded 320 KB
+
+"
+"2","essai de l'URL 'https://cran.rstudio.com/src/contrib/ggplot2_4.0.1.tar.gz'
+"
+"2","Content type 'application/x-gzip'"
+"2"," length 6343443 bytes (6.0 MB)
+"
+"2","downloaded 6.0 MB
+
+"
+"1","* installing *source* package 'scales' ...
+"
+"1","** package 'scales' correctement décompressé et sommes MD5 vérifiées
+"
+"1","** using staged installation
+"
+"1","** R
+"
+"1","** byte-compile and prepare package for lazy loading
+"
+"1","** help
+"
+"1","*** installing help indices
+"
+"1","*** copying figures
+"
+"1","** building package indices
+"
+"1","** testing if installed package can be loaded from temporary location
+"
+"1","** testing if installed package can be loaded from final location
+"
+"1","** testing if installed package keeps a record of temporary installation path
+"
+"1","* DONE (scales)
+"
+"1","* installing *source* package 'ggplot2' ...
+"
+"1","** package 'ggplot2' correctement décompressé et sommes MD5 vérifiées
+"
+"1","** using staged installation
+"
+"1","** R
+"
+"1","** data
+"
+"1","*** moving datasets to lazyload DB
+"
+"1","** inst
+"
+"1","** byte-compile and prepare package for lazy loading
+"
+"1","** help
+"
+"1","*** installing help indices
+"
+"1","*** copying figures
+"
+"1","** building package indices
+"
+"1","** installing vignettes
+"
+"1","** testing if installed package can be loaded from temporary location
+"
+"1","** testing if installed package can be loaded from final location
+"
+"1","** testing if installed package keeps a record of temporary installation path
+"
+"1","* DONE (ggplot2)
+"
+"2","
+"
+"2",""
+"2","Les packages source téléchargés sont dans
+	‘C:\Users\selmani\AppData\Local\Temp\Rtmpq66fab\downloaded_packages’"
+"2",""
+"2","
+"
+"0","library(ggplot2)"
+"2","Want to understand how all the pieces fit together? Read R for Data Science:
+https://r4ds.hadley.nz/
+"

@@ -1,0 +1,2 @@
+"0","#Distribution du nombre de visite de certains sites (présence de forte variabilité pour certains sites) :"
+"0","boxplot(names=c(""xVente.xVente3"",""xMoteur.xMoteur3"",""xInfo.xInfo7"",""zRecherche.zRecherche.5"",""xForum.xForum1""),col=c(""purple"",""maroon"",""pink"",""yellow"",""violet""),X[,3],X[,83],X[,107],X[,125],X[,131], cex.axis = 0.60)"

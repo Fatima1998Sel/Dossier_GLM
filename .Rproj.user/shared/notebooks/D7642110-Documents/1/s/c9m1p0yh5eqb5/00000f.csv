@@ -1,0 +1,6 @@
+"0","#modele_ridge <- glmnet(X, Y, family=""poisson"", alpha=0)"
+"0","#coef(modele_ridge)"
+"0","Selection_ridge <- cv.glmnet(x = X, y = Y, family = ""poisson"", alpha = 0, lambda = lambda_seq, nfolds = 10)"
+"0",""
+"0","# Afficher les résultats de la validation croisée"
+"0","plot(Selection_ridge)"

@@ -1,0 +1,2 @@
+"0","#Distribution du temps passé sur certains sites (présence de forte variabilité pour certains sites) :"
+"0","boxplot(names=c(""xVente.xVente3"",""xMoteur.xMoteur3"",""xInfo.xInfo7"",""zRecherche.zRecherche.5"",""xForum.xForum1""),col=c(""purple"",""maroon"",""pink"",""yellow"",""violet""),X[,43],X[,93],X[,117],X[,130],X[,141], cex.axis = 0.60)"

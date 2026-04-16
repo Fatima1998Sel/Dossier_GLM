@@ -1,0 +1,6 @@
+"0",""
+"0","# Effectuer la validation croisée pour sélectionner le meilleur lambda"
+"0","Selection_LASSO <- cv.glmnet(x = X, y = Y, family = ""poisson"", alpha = 1, lambda = lambda_seq, nfolds = 10)"
+"0",""
+"0","# Afficher les résultats de la validation croisée"
+"0","plot(Selection_LASSO)"

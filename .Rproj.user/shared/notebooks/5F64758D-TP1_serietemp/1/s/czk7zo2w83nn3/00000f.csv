@@ -1,0 +1,18 @@
+"0","install.packages(""ggplot2"")"
+"2","WARNING: Rtools is required to build R packages but is not currently installed. Please download and install the appropriate version of Rtools before proceeding:
+
+https://cran.rstudio.com/bin/windows/Rtools/
+"
+"2","Installation du package dans ‘C:/Users/selmani/AppData/Local/R/win-library/4.3’
+(car ‘lib’ n'est pas spécifié)
+"
+"2","installation des dépendances ‘gtable’, ‘S7’, ‘scales’
+
+"
+"1","
+"
+"1",""
+"1","  Des versions binaires sont disponibles mais les versions des sources sont plus récentes"
+"1",""
+"1",":
+"

@@ -1,0 +1,16 @@
+"0","# ── 5. Lancement ──────────────────────────────────────────"
+"0","shinyApp(ui = ui, server = server)"
+"2","
+Listening on http://127.0.0.1:3585
+"
+"2","Avis : `line.width` does not currently support multiple values."
+"1","[1m[33mError[39m in `accountInfo()`:[22m
+[38;5;232m[33m![38;5;232m No accounts registered.
+[36mℹ[38;5;232m Call `]8;;ide:help:rsconnect::setAccountInforsconnect::setAccountInfo]8;;()`
+  to register an account.[39m
+Backtrace:
+[90m  1. [39m[1mbase[22m (local) `<fn>`(x)
+[90m 14. [39m.rs.rpc.get_rsconnect_app_list("""", """")
+[90m 16. [39m[1mrsconnect[22m::applications(account = account, server = server)
+[90m 17. [39m[1m[94mrsconnect::accountInfo([39m[22maccount, server[1m[94m)[39m[22m
+"

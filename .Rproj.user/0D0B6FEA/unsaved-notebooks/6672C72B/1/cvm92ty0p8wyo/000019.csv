@@ -1,0 +1,4 @@
+"0","legend(""topright"","
+"0","       legend = c(""Histogramme"", ""Gumbel(0,1)""),"
+"0","       col    = c(""blue"", ""red""),"
+"0","       lty    = c(1, 1), lwd = 2)"

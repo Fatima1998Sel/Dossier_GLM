@@ -1,0 +1,2 @@
+"0","future <- simulate_GBM(mu, sigma, T = 1, S0 = tail(EuStockMarkets[,""CAC""],1))"
+"0",""

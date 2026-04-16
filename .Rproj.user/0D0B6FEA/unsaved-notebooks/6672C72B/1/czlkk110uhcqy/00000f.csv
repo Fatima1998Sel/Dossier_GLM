@@ -1,0 +1,28 @@
+"0"," "
+"0","library(evd)"
+"0","library(VGAM)"
+"2","Avis : le package ‘VGAM’ a été compilé avec la version R 4.3.3"
+"2","Le chargement a nécessité le package : stats4
+"
+"2","
+Attachement du package : ‘VGAM’
+
+"
+"2","Les objets suivants sont masqués depuis ‘package:evir’:
+
+    dgev, dgpd, gev, gpd,
+    gumbel, meplot, pgev,
+    pgpd, qgev, qgpd, rgev,
+    rgpd
+
+"
+"2","Les objets suivants sont masqués depuis ‘package:evd’:
+
+    dfrechet, dgev, dgpd,
+    dgumbel, pfrechet, pgev,
+    pgpd, pgumbel, qfrechet,
+    qgev, qgpd, qgumbel,
+    rfrechet, rgev, rgpd,
+    rgumbel, venice
+
+"

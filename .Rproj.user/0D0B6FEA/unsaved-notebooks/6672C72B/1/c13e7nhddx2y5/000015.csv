@@ -1,0 +1,21 @@
+"0","library(evd)"
+"0","library(evir)"
+"2","
+Attachement du package : ‘evir’
+
+"
+"2","L'objet suivant est masqué depuis ‘package:extRemes’:
+
+    decluster
+
+"
+"2","Les objets suivants sont masqués depuis ‘package:evd’:
+
+    dgev, dgpd, pgev, pgpd,
+    qgev, qgpd, rgev, rgpd
+
+"
+"0","library(evmix)"
+"2","Avis : le package ‘evmix’ a été compilé avec la version R 4.3.3"
+"2","Erreur : le package ‘gsl’ nécessaire pour ‘evmix’, mais est introuvable
+"

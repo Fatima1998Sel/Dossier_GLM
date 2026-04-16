@@ -1,0 +1,2 @@
+"0","# Ajouter une légende"
+"0","#legend(""topright"", legend = colnames(df), fill = c(""blue"", ""green"", ""red"",""yellow"",""black""))"

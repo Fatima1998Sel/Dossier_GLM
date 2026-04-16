@@ -1,0 +1,2 @@
+"0","library(corrplot)"
+"0","corrplot(cor(X[,15:25]), method=""color"", tl.cex=0.6)"

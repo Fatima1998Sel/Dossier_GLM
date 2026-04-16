@@ -1,0 +1,2 @@
+"0","x_t <- rt(1000, df = 5)"
+"0","hist(x_t, breaks = 30, probability = TRUE)"

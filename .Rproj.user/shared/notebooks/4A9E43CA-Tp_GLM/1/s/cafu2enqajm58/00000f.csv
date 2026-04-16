@@ -1,0 +1,3 @@
+"0","ridge_cv <- cv.glmnet(X, Y, family=""poisson"", alpha=0, lambda=lambda_seq)"
+"0","plot(ridge_cv)"
+"0",""

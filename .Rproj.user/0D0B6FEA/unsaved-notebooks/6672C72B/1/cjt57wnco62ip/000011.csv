@@ -1,0 +1,5 @@
+"0","x_seq <- seq(min(Ymax) - 1, max(Ymax) + 1, length.out = 300)"
+"0","lines(x_seq, dgumbel(x_seq, loc = 0, scale = 1), col = ""red"", lwd = 2)"
+"2","Erreur dans plot.xy(xy.coords(x, y), type = type, ...) : 
+  plot.new has not been called yet
+"

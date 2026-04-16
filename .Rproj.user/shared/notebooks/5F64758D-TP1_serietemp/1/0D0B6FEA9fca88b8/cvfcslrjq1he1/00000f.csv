@@ -1,0 +1,6 @@
+"0","mu <- mu_hat[""CAC""]"
+"0","sigma <- sqrt(sigma2_hat[""CAC""])"
+"0",""
+"0","sim <- simulate_GBM(mu, sigma, T = nrow(EuStockMarkets)/252)"
+"0",""
+"0",""

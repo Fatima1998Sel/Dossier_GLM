@@ -1,0 +1,1 @@
+"0","text(mean(Y) + 0.5, 10, paste(""Moyenne ="", round(mean(Y), 2)), col = ""red"")"

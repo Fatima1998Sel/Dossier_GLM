@@ -1,0 +1,4 @@
+"0","Y <- as.matrix(base$Y)"
+"0","# Sélectionnez toutes les colonnes sauf la première colonne"
+"0","X <- as.matrix(base[, -1])"
+"0",""

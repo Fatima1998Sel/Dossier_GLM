@@ -1,0 +1,3 @@
+"0","#simulation loi student"
+"0","xst<-rt(x,df=0.50,ncp=1)"
+"0","plot(xst)"

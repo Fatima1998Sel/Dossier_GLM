@@ -1,0 +1,2 @@
+"0","x_unif <- runif(1000, min = 0, max = 1)"
+"0","hist(x_unif, breaks = 30, probability = TRUE)"

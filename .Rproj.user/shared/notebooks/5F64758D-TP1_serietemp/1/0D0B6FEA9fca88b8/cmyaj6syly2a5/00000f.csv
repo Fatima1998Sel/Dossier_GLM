@@ -1,0 +1,9 @@
+"0","x_norm <- rnorm(1000, mean = 0, sd = 1)"
+"2","Message d'avis :
+"
+"2","Dans file.info(path, extra_cols = FALSE) :"
+"2","
+ "
+"2"," impossible d'ouvrir le fichier 'C:/Users/selmani/AppData/Local/Microsoft/WindowsApps/PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0/python.exe' : Le système ne peut pas accéder au fichier
+"
+"0","hist(x_norm, breaks = 30, probability = TRUE)"

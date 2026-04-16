@@ -1,0 +1,6 @@
+"0","library(MASS)"
+"0",""
+"0","# Effectuer la régression binomiale négative"
+"0","regression_nb <- glm.nb(Y ~ ., data = data_df_ENET)"
+"2","Erreur dans eval(expr, p) : objet 'data_df_ENET' introuvable
+"

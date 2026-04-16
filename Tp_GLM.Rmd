@@ -1,0 +1,433 @@
+---
+title: "Régression binomiale négative « classique » - Achats en ligne et comportement de navigation"
+author: "BEN AMAR Youssef, CORREA Aissata bobo, IBRAHIMI Oumayma et SELMANI Fatima"
+date: "2025-12-08"
+output:
+ rmarkdown::html_document:
+     theme: cerulean
+     highlight: 
+     df_print: paged
+     number_sections: yes
+     toc: yes
+     toc_float:
+       collapsed: TRUE
+       smooth_scroll: TRUE
+---
+
+
+```{css toc-content, echo = FALSE}
+ /* styles globales */
+body {
+  font-family: 'Arial', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #333;
+}
+
+/* Table des matières */
+#TOC {
+  color: #1F3A93;
+  margin: 20px 0 10px 0;
+}
+
+/* Entêtes */
+h1, h2, h3, h4 {
+  color: #1F3A93;
+}
+
+h1 {
+  font-size: 36px;
+  text-align: center;
+  background-color: #1F3A93;
+  color: white;
+}
+
+h2, h3 {
+  font-size: 24px;
+  margin-top: 20px;
+}
+
+/* Paragraphes */
+p {
+  font-size: 18px;
+  line-height: 1.7;
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 20px;
+}
+
+/* Blocs de code */
+pre {
+  background-color: #EAF2F8;
+  padding: 10px;
+  border: 1px solid #D0D9E8;
+  border-radius: 5px;
+  overflow-x: auto;
+}
+
+/* Liste Groupe Elément Actif */
+.list-group-item.active,
+.list-group-item.active:hover,
+.list-group-item.active:focus {
+  color: white;
+  background-color: #1F3A93;
+}
+
+/* Section d'auteur */
+h4.author {
+  text-align: center;
+  font-size: 16px;
+  color: white;
+  padding: 8px 0;
+  background-color: #1F3A93;
+}
+
+/* Section de l'en-tête */
+#header {
+  background-color: #1F3A93;
+}
+
+/* Table Styles */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+table, th, td {
+  border: 1px solid #ddd;
+}
+
+th, td {
+  padding: 12px;
+  text-align: left;
+}
+
+th {
+  background-color: #1F3A93;
+  color: white;
+}
+
+
+```
+
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+```
+
+# Introduction
+
+Ce rapport a pour objectif d’étudier les facteurs influençant le nombre d’achats mensuels d’une marque sur internet.  
+Les données contiennent :
+
+- `Y` : nombre d’achats mensuels (variable réponse)
+- 150 variables explicatives :
+  - nombre de visites (`x...`)
+  - temps passé (`z...`)
+  - sur différents types de sites (vente, moteurs, infos, réseaux, forums)
+
+L’objectif est de :
+
+1. analyser la distribution de Y  
+2. étudier les corrélations et la variabilité des covariables  
+3. sélectionner les variables pertinentes via LASSO, Ridge et Elastic Net  
+4. proposer un modèle final (binomiale négative)  
+5. interpréter les résultats  
+
+---
+
+# 1. Description et analyse exploratoire des données
+
+**Importation et aperçu de la base**
+
+```{r cars}
+#install.packages("MASS")
+#install.packages("glmnet")
+#install.packages("corrplot")
+```
+
+```{r}
+library(corrplot)
+library(glmnet)
+library(MASS)
+
+```
+
+```{r}
+base = read.table("achat.txt",sep=" ", header=T) 
+Y <- base$Y
+X <- base[, -1]
+dim(base)
+head(base)
+```
+
+
+## 1.1 Analyse de la variable réponse Y
+
+La variable Y étant un nombre d’achats, sa distribution est naturellement discrète et asymétrique
+
+```{r}
+hist(Y, col="gold", main="Histogramme de Y", xlab="Nombre d'achats")
+abline(v=mean(Y), col="red", lty=2)
+abline(v=var(Y), col="cyan", lty=2)
+```
+
+L’histogramme met en évidence plusieurs caractéristiques importantes :
+La moyenne est de 2.54.
+La variance vaut 10.41, soit plus de quatre fois la moyenne.
+On observe une concentration importante des petites valeurs :
+31 % des individus n’ont fait aucun achat (Y=0),23 % en ont fait 1.
+
+Quelques individus ont effectué jusqu’à 13 achats, créant une queue longue à droite.
+Interprétation
+
+En théorie, un modèle de Poisson impose :
+Var(Y)=E(Y)
+
+Ici, la variance est très supérieure à l’espérance → surdispersion évidente.
+
+La surdispersion signifie que les comportements des individus sont hétérogènes : certains réalisent un très grand nombre d’achats, alors que la majorité achète peu ou pas.
+
+➡Le modèle de Poisson n’est pas adapté.
+➡ Une régression binomiale négative est plus pertinente car elle introduit un paramètre supplémentaire permettant de modéliser la surdispersion.
+
+
+## 1.2 Exploration des variables explicatives 
+
+**Analyse des corrélations**
+
+Les colonnes 15–25 (xV15–xV25) et 55–65 (zV15–zV25) correspondent à un même groupe de sites de vente;  les premières mesurent le nombre de visites (x),les secondes le temps passé (z).
+
+Analyser ces sous-blocs homogènes permet d’étudier les corrélations internes à un même type de sites, d’identifier des redondances et de limiter la complexité graphique (150 variables au total).
+
+
+```{r}
+library(corrplot)
+corrplot(cor(X[,15:25]), method="color", tl.cex=0.6)
+corrplot(cor(X[,55:65]), method="color", tl.cex=0.6)
+
+```
+
+Les matrices de corrélation montrent une structure très claire :
+Les sites appartenant à une même catégorie sont fortement corrélés (vente entre eux, moteurs entre eux, etc.).
+Le temps passé (z...) est lui aussi fortement corrélé aux visites (x...) sur les mêmes sites.
+Certaines sous-familles (par ex. sites de vente 15 à 25) présentent des corrélations très fortes (souvent > 0.8).
+Interprétation
+La forte multicolinéarité rend les modèles linéaires instables. Des méthodes classiques de sélection (AIC, backward) ne sont pas adaptées.
+
+➡ Cela justifie naturellement l’utilisation des méthodes pénalisées LASSO, Ridge et Elastic Net.
+
+### 1.2.1 Boxplots et variabilité
+
+```{r}
+boxplot(X[,3], X[,83], X[,107], X[,125], X[,131],
+names=c("xVente3","xMoteur3","xInfo7","xRecherche5","xForum1"),
+col=c("purple","maroon","pink","yellow","violet"))
+
+```
+
+Les boxplots réalisés sur quelques variables représentatives montrent une grande hétérogénéité :
+ - Les sites de vente ont des visites moyennes plus élevées.
+ - Les sites d’actualité présentent un temps passé important.
+ - Les forums et moteurs de recherche ont souvent des visites plus faibles mais parfois très concentrées.
+ - Plusieurs variables affichent de nombreux outliers, preuve que certains individus naviguent intensivement.
+
+
+Cette variabilité confirme :
+ - la présence de comportements très différents d’un individu à l’autre ;
+ - l’importance de méthodes robustes ;
+ - la nécessité d’une régularisation dans la sélection des covariables.
+
+
+# 2. Sélection des variables : LASSO, Ridge, Elastic Net
+
+Avant la sélection, toutes les variables explicatives ont été standardisées, condition indispensable pour éviter qu’une variable soit favorisée uniquement grâce à son échelle.
+
+```{r}
+X <- scale(X)
+lambda_seq <- 10^seq(-2, 2, by=0.1)
+library(glmnet)
+
+```
+
+Nous avons ensuite testé trois techniques pénalisées :
+
+## 2.1 LASSO (α = 1)
+
+LASSO pénalise la somme des valeurs absolues des coefficients, ce qui force certains coefficients à devenir exactement nuls.
+Il réalise donc une sélection automatique des variables.
+
+```{r}
+lasso_cv <- cv.glmnet(X, Y, family="poisson", alpha=1, lambda=lambda_seq)
+plot(lasso_cv)
+lasso_cv$lambda.min
+
+```
+
+
+Le graphique de validation croisée montre que la déviance de Poisson atteint un minimum net pour 
+𝜆 =𝜆min
+⁡λ=λmin
+	
+À ce λ optimal, le LASSO sélectionne un sous-ensemble réduit de variables (environ 8 selon ton résultat).
+
+Avantages : 
+
+ - Réduit fortement la dimension.
+
+ - Donne un modèle parcimonieux et interprétable.
+
+Limites : 
+
+ - Instable en présence de multicolinéarité (variables très corrélées) : il en conserve parfois une seule ou en élimine trop.
+
+
+
+**Variables sélectionnées**
+
+```{r}
+lasso_fit <- glmnet(X, Y, alpha=1, lambda=lasso_cv$lambda.min)
+beta_lasso <- coef(lasso_fit)[-1]
+vars_lasso <- which(beta_lasso != 0)
+vars_lasso
+colnames(base)[vars_lasso+1]
+
+```
+
+## 2.2 Ridge (α = 0)
+
+```{r}
+ridge_cv <- cv.glmnet(X, Y, family="poisson", alpha=0, lambda=lambda_seq)
+plot(ridge_cv)
+
+```
+
+La pénalisation Ridge conserve toutes les variables mais réduit leurs coefficients.
+Il ne réalise pas de sélection stricte.
+
+Utilité : 
+
+ - Excellent pour stabiliser les coefficients en cas de corrélations fortes.
+
+ - Permet d’évaluer quelles familles de variables contribuent globalement à l’information.
+
+Limite : 
+
+ - Impossible de réduire la dimension → modèle difficile à interpréter.
+
+
+## 2.3 Elastic Net (α = 0.5)
+
+L’Elastic Net combine les avantages :
+
+du LASSO (sélection)
+
+du Ridge (stabilité en cas de multicolinéarité)
+
+```{r}
+enet_cv <- cv.glmnet(X, Y, family="poisson", alpha=0.5, lambda=lambda_seq)
+plot(enet_cv)
+enet_cv$lambda.min
+
+```
+
+
+Le graphique montre :
+
+Pour les λ faibles : plus de 90 variables retenues → sur-ajustement probable
+
+En augmentant λ, le nombre de variables non-nulles chute : 92 → 62 → 32 → 9
+
+Au λ optimal (lambda.min), 8 variables conservent un coefficient non nul
+
+Au λ.1se, presque toutes les variables sont annulées → modèle trop simple
+
+
+L’Elastic Net apparaît comme le meilleur compromis, car :
+
+il gère la multicolinéarité,
+
+sélectionne un nombre raisonnable de variables,
+
+stabilise les coefficients.
+
+C’est donc ce modèle que nous retenons pour construire la régression finale.
+
+
+**Variables sélectionnées**
+
+```{r}
+enet_fit <- glmnet(X, Y, alpha=0.5, lambda=enet_cv$lambda.min)
+beta_enet <- coef(enet_fit)[-1]
+vars_enet <- which(abs(beta_enet) > 0.139)
+vars_enet
+colnames(base)[vars_enet+1]
+
+```
+
+
+# 3. Modèle Régression binomiale négative
+
+Nous réajustons un modèle binomial négatif sur les variables sélectionnées par Elastic Net.
+
+```{r}
+library(MASS)
+data_enet <- data.frame(Y = Y, X[, vars_enet])
+mod_nb <- glm.nb(Y ~ ., data=data_enet)
+summary(mod_nb)
+
+```
+
+Résultats
+
+Le paramètre de dispersion (θ) est significativement différent de zéro → surdispersion confirmée.
+
+Les coefficients retenus par ENET sont significatifs ou marginalement significatifs.
+
+Plusieurs types de sites apparaissent comme déterminants principaux du nombre d’achats.
+
+
+Les variables sélectionnées révèlent que :
+
+ - Certaines visites sur des sites de vente ont un effet positif fort → logique, exposition accrue
+
+ - Plusieurs mesures de temps passé influencent Y → l'engagement est un facteur clé
+
+ - Les sites de moteurs de recherche jouent un rôle indirect mais important
+
+ - Les comportements sur les sites d’actualité ou forums ont un impact plus modéré
+
+
+# Conclusion générale
+
+L’étude a montré que :
+
+La variable Y est clairement surdispersée, rendant les modèles de Poisson inadaptés.
+
+Les variables explicatives présentent une multicolinéarité très élevée, nécessitant des méthodes pénalisées.
+
+Parmi les approches testées, l’Elastic Net (α=0.5) offre le compromis le plus pertinent entre parcimonie et stabilité.
+
+Le modèle final basé sur la régression binomiale négative est statistiquement cohérent et interprétable.
+
+Il met en évidence que :
+
+les visites de certains sites de vente,
+
+le temps passé sur des plateformes spécifiques,
+
+et certains comportements de navigation
+ont un effet significatif sur le nombre d’achats réalisés par les utilisateurs.
+
+Cette analyse permet de mieux comprendre quels types de sites influencent le comportement d’achat, et ouvre la voie à des recommandations marketing ciblées (optimisation des publicités, priorisation des partenariats, etc.).
+
+
+
+
+

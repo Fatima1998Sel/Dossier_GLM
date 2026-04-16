@@ -1,0 +1,3 @@
+"0","data(EuStockMarkets)"
+"0","x = EuStockMarkets[ ,c(""CAC"", ""DAX"")]"
+"0",""

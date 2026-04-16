@@ -1,0 +1,2 @@
+"0","#Corrélation du nombre de visites (sites choisis : ventes de 15 à 25)"
+"0","corrplot(cor(X[,15:25]), method=""color"", addCoef.col = ""black"", number.cex=0.75, type=""upper"", tl.srt=45, tl.col=""black"", col=colorRampPalette(c(""blue"", ""white"", ""red""))(100))"

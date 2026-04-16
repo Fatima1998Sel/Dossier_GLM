@@ -1,0 +1,251 @@
+---
+title: "Untitled"
+output: html_document
+date: "2025-11-04"
+---
+## Introduction
+
+```{r cars}
+install.packages("MASS")
+install.packages("glmnet")
+install.packages("corrplot")
+```
+
+```{r}
+library(corrplot)
+library(glmnet)
+library(MASS)
+
+```
+
+`Importation des données`
+
+```{r }
+base = read.table("achat.txt",sep=" ", header=T) 
+dim(base) 
+
+```
+
+```{r}
+Y <- as.matrix(base$Y)
+# Sélectionnez toutes les colonnes sauf la première colonne
+X <- as.matrix(base[, -1])
+
+```
+
+### Analyse de la base de données
+
+
+```{r}
+hist(Y,col="gold")
+abline(v = mean(Y), col = "red", lty = 2)
+abline(v = var(Y), col = "cyan", lty = 2)
+text(mean(Y) + 0.5, 10, paste("Moyenne =", round(mean(Y), 2)), col = "red")
+text(var(Y) + 0.5, 8, paste("Variance =", round(var(Y), 2)), col = "cyan")
+
+mean_value <- mean(Y)
+variance_value <- var(Y)
+
+library(ggplot2)
+
+# Créer un data frame avec votre variable Y
+data <- data.frame(Y = Y)
+
+# Tracer le diagramme en bâtons
+ggplot(data, aes(x = Y)) +
+  geom_bar(fill = "skyblue") +  # Changer la couleur des barres en bleu ciel
+  labs(x = "Valeurs de Y", y = "Fréquence") +
+  ggtitle("Diagramme en bâtons de la variable Y")
+#summarise(y)
+```
+
+`Graphes/matrices de corrélations`
+
+```{r}
+#Corrélation du nombre de visites (sites choisis : ventes de 15 à 25)
+corrplot(cor(X[,15:25]), method="color", addCoef.col = "black", number.cex=0.75, type="upper", tl.srt=45, tl.col="black", col=colorRampPalette(c("blue", "white", "red"))(100))
+#Corrélation du temps passé (sites choisis : ventes de 15 à 25)
+corrplot(cor(X[,55:65]), method="color", addCoef.col = "black", number.cex=0.75, type="upper", tl.srt=45, tl.col="black", col = colorRampPalette(c("blue", "white", "red"))(100))
+```
+
+`Pour avoir les noms des colonnes (on a la position)`
+
+```{r}
+colnames(X)[3]
+colnames(X)[83]
+colnames(X)[107]
+colnames(X)[125]
+colnames(X)[131]
+```
+
+`Pour avoir les positions des colonnes (on a le nom)`
+
+```{r}
+which(colnames(X) == "zVente.zVente.3")
+which(colnames(X) == "zMoteur.zMoteur.3")
+which(colnames(X) == "zInfo.zInfo.7")
+which(colnames(X) == "zRecherche.zRecherche.5")
+which(colnames(X) == "zForum.zForum.1")
+```
+
+`Distributions en boxplots (boîtes à moustache)`
+
+```{r}
+#Distribution du nombre de visite de certains sites (présence de forte variabilité pour certains sites) :
+boxplot(names=c("xVente.xVente3","xMoteur.xMoteur3","xInfo.xInfo7","zRecherche.zRecherche.5","xForum.xForum1"),col=c("purple","maroon","pink","yellow","violet"),X[,3],X[,83],X[,107],X[,125],X[,131], cex.axis = 0.60)
+#Distribution du temps passé sur certains sites (présence de forte variabilité pour certains sites) :
+boxplot(names=c("xVente.xVente3","xMoteur.xMoteur3","xInfo.xInfo7","zRecherche.zRecherche.5","xForum.xForum1"),col=c("purple","maroon","pink","yellow","violet"),X[,43],X[,93],X[,117],X[,130],X[,141], cex.axis = 0.60)
+
+summary(base[,c("xVente.xVente.1","xMoteur.xMoteur.7","xRecherche.xRecherche.3","xForum.xForum.4","xInfo.xInfo.5")])
+summary(base$Y)
+var(base$Y)
+
+df <- data.frame(
+  base$xVente.xVente.1,
+  base$zMoteur.zMoteur.7,
+  base$xRecherche.xRecherche.3,base$xForum.xForum.4,base$xInfo.xInfo.5
+)
+
+# Tracer les boîtes à moustaches pour les trois variables
+boxplot(df, col = c("blue", "green", "red","yellow","black"), las = 2)
+# Ajouter une légende
+#legend("topright", legend = colnames(df), fill = c("blue", "green", "red","yellow","black"))
+```
+
+### Selection des variables
+
+`Normalisation des variables`
+
+```{r}
+# Standardisez les variables indépendantes X
+library(MASS)
+library(glmnet)
+X <- scale(X)
+lambda_seq <- 10^seq(-2, 2, by = 0.1)
+
+10^(-2)
+
+```
+
+#### Selection : méthode de LASSO
+
+```{r}
+
+# Effectuer la validation croisée pour sélectionner le meilleur lambda
+Selection_LASSO <- cv.glmnet(x = X, y = Y, family = "poisson", alpha = 1, lambda = lambda_seq, nfolds = 10)
+
+# Afficher les résultats de la validation croisée
+plot(Selection_LASSO)
+Selection_LASSO$lambda.min
+# Sélectionner lambda en minimisant l'erreur de validation croisée moyenne
+lambda_optimal_min <- Selection_LASSO$lambda.min
+cat("Lambda optimal en minimisant l'erreur de validation croisée moyenne :", lambda_optimal_min, "\n")
+
+# Sélectionner lambda en utilisant la règle de un écart-type (1SE)
+lambda_optimal_1se <- Selection_LASSO$lambda.1se
+cat("Lambda optimal en utilisant la règle de un écart-type (1SE) :", lambda_optimal_1se, "\n")
+
+# Réajuster le modèle avec la valeur optimale de lambda
+modele_final_LASSO <- glmnet(x = X, y = Y, family = "poisson", alpha = 1, lambda = lambda_optimal_min)
+
+# Afficher les coefficients du modèle final
+coef(modele_final_LASSO)
+beta=coef(modele_final_LASSO)[-1]
+length(beta)
+plot(beta)
+plot(sort(abs(beta)))
+sort(abs(beta))[145:150]
+which(abs(beta)>0.14)
+colnames(X[,c(6,68,73,78,87,97,128,136)])
+
+#rm(modele_final)
+```
+
+#### Selection : méthode de RIDGE
+
+```{r}
+#modele_ridge <- glmnet(X, Y, family="poisson", alpha=0)
+#coef(modele_ridge)
+Selection_ridge <- cv.glmnet(x = X, y = Y, family = "poisson", alpha = 0, lambda = lambda_seq, nfolds = 10)
+
+# Afficher les résultats de la validation croisée
+plot(Selection_ridge)
+Selection_ridge$lambda.min
+# Sélectionner lambda en minimisant l'erreur de validation croisée moyenne
+lambda_optimal_min_Ridge <- Selection_ridge$lambda.min
+cat("Lambda optimal en minimisant l'erreur de validation croisée moyenne :", lambda_optimal_min_Ridge, "\n")
+
+# Sélectionner lambda en utilisant la règle de un écart-type (1SE)
+lambda_optimal_1se_Ridge <- Selection_ridge$lambda.1se
+cat("Lambda optimal en utilisant la règle de un écart-type (1SE) :", lambda_optimal_1se_Ridge, "\n")
+
+# Réajuster le modèle avec la valeur optimale de lambda
+modele_final_Ridge <- glmnet(x = X, y = Y, family = "poisson", alpha = 0, lambda = lambda_optimal_min_Ridge)
+# Afficher les coefficients du modèle final
+coef(modele_final_Ridge)
+beta_Ridge=coef(modele_final_Ridge)[-1]
+length(beta_Ridge)
+plot(beta_Ridge)
+plot(sort(abs(beta_Ridge)))
+sort(abs(beta_Ridge))[140:150]
+which(abs(beta_Ridge)>0.085)
+colnames(X[,c(6,68,73,78,87,97,128,136)])
+```
+
+#### Selection : méthode ENET
+
+```{r}
+# Choix de la constante
+#constante <- 24
+
+# Transformation logarithmique des données
+#Y_transforme <- log(Y + constante)
+
+# Entraînement du modèle avec les données transformées
+Selection_ENET <- cv.glmnet(x = X, y = Y, family = "poisson", alpha = 0.5, lambda = lambda_seq, nfolds = 10)
+
+#mean(Y_transforme)
+#median(Y_transforme)
+#hist(Y_transforme, breaks = 20, col = "skyblue", main = "Distribution de Y", xlab = "Valeurs de Y_transformé")
+
+# Afficher les résultats de la validation croisée
+plot(Selection_ENET)
+Selection_ENET$lambda.min
+# Sélectionner lambda en minimisant l'erreur de validation croisée moyenne
+lambda_optimal_min_ENET <- Selection_ENET$lambda.min
+cat("Lambda optimal en minimisant l'erreur de validation croisée moyenne :", lambda_optimal_min_ENET, "\n")
+
+# Sélectionner lambda en utilisant la règle de un écart-type (1SE)
+lambda_optimal_1se_ENET <- Selection_ENET$lambda.1se
+cat("Lambda optimal en utilisant la règle de un écart-type (1SE) :", lambda_optimal_1se_ENET, "\n")
+
+# Réajuster le modèle avec la valeur optimale de lambda
+modele_final_ENET <- glmnet(x = X, y = Y, family = "poisson", alpha = 0.5, lambda = lambda_optimal_min_ENET)
+# Afficher les coefficients du modèle final
+coef(modele_final_ENET)
+beta_ENET=coef(modele_final_ENET)[-1]
+length(beta_ENET)
+plot(beta_ENET)
+plot(sort(abs(beta_ENET)))
+sort(abs(beta_ENET))[143:150]
+which(abs(beta_ENET)>0.139)
+
+colnames(X[,c(6,63,73,78,87,97,128,136)])
+```
+
+### 
+
+### Regression avec les variables selectionnées
+
+
+#### Regression Binomiale negative
+
+```{r}
+library(MASS)
+
+# Effectuer la régression binomiale négative
+regression_nb <- glm.nb(Y ~ ., data = data_df_ENET)
+
+# Afficher un résumé du modèle
+summary(regression_nb)
+```

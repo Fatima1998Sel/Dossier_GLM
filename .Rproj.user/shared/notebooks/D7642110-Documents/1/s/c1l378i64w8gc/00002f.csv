@@ -1,0 +1,1 @@
+"0","text(var(Y) + 0.5, 8, paste(""Variance ="", round(var(Y), 2)), col = ""cyan"")"

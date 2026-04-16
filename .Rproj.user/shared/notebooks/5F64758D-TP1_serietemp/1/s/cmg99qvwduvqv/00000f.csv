@@ -1,0 +1,8 @@
+"0","data <- read.csv("
+"0","  ""C:/Users/selmani/Desktop/projet_IMSA/Dossier_GLM/Decesmensuels.csv"","
+"0","  header = TRUE,"
+"0","  sep = "";"""
+"0",")"
+"0",""
+"0",""
+"0",""

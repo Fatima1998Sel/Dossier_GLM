@@ -1,0 +1,510 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+This is an [R Markdown](http://rmarkdown.rstudio.com) Notebook. When you execute code within the notebook, the results appear beneath the code. 
+
+Try executing this chunk by clicking the *Run* button within the chunk or by placing your cursor inside it and pressing *Ctrl+Shift+Enter*. 
+
+```{r}
+plot(cars)
+```
+
+Add a new chunk by clicking the *Insert Chunk* button on the toolbar or by pressing *Ctrl+Alt+I*.
+
+When you save the notebook, an HTML file containing the code and output will be saved alongside it (click the *Preview* button or press *Ctrl+Shift+K* to preview the HTML file).
+
+The preview shows you a rendered HTML copy of the contents of the editor. Consequently, unlike *Knit*, *Preview* does not run any R code chunks. Instead, the output of the chunk when it was last run in the editor is displayed.
+
+
+
+
+
+
+
+```{r}
+# ── 1. Installation & chargement des packages ─────────────
+# Décommentez la ligne suivante si les packages ne sont pas installés :
+# install.packages(c("shiny","shinydashboard","DT","plotly","leaflet","dplyr","lubridate","scales"))
+ 
+library(shiny)
+library(shinydashboard)
+library(DT)
+library(plotly)
+library(leaflet)
+library(dplyr)
+library(lubridate)
+library(scales)
+ 
+
+```
+```{r}
+set.seed(42)
+annees  <- 2019:2024
+regions <- c("Île-de-France", "Auvergne-Rhône-Alpes", "Nouvelle-Aquitaine",
+             "Occitanie", "Hauts-de-France", "Bretagne", "PACA",
+             "Grand Est", "Normandie", "Pays de la Loire")
+ 
+coords <- data.frame(
+  region = regions,
+  lat    = c(48.85, 45.75, 44.84, 43.60, 50.63, 48.11, 43.30, 48.57, 49.18, 47.47),
+  lng    = c( 2.35,  4.85,  -0.58,  1.44,  3.06,  -1.68,  5.37,  7.75,  0.13,  -0.55)
+)
+ 
+df_mensuel <- expand.grid(
+  annee  = annees,
+  mois   = 1:12,
+  region = regions,
+  stringsAsFactors = FALSE
+) %>%
+  mutate(
+    date           = make_date(annee, mois, 1),
+    pib            = round(rnorm(n(), mean = 500 + (annee - 2019) * 12, sd = 30), 1),
+    chomage        = round(pmax(3, rnorm(n(), mean = 8 - (annee - 2019) * 0.3, sd = 1.2)), 1),
+    inflation      = round(rnorm(n(), mean = 1.5 + (annee - 2020) * 0.5, sd = 0.4), 2),
+    investissement = round(rnorm(n(), mean = 200 + (annee - 2019) * 8,  sd = 20), 1),
+    dette_pub      = round(rnorm(n(), mean = 110 + (annee - 2019) * 3,  sd = 5),  1)
+  ) %>%
+  left_join(coords, by = "region")
+ 
+df_region <- df_mensuel %>%
+  group_by(region, lat, lng) %>%
+  summarise(
+    pib_moy        = round(mean(pib), 1),
+    chomage_moy    = round(mean(chomage), 1),
+    inflation_moy  = round(mean(inflation), 2),
+    investissement = round(sum(investissement), 0),
+    .groups = "drop"
+  )
+
+```
+
+
+```{r}
+ui <- dashboardPage(
+  skin = "blue",
+ 
+  dashboardHeader(
+    title = "Finance Dashboard",
+    titleWidth = 260
+  ),
+ 
+  dashboardSidebar(
+    width = 260,
+    sidebarMenu(
+      menuItem("Vue d'ensemble",   tabName = "overview",  icon = icon("tachometer-alt")),
+      menuItem("Évolution",        tabName = "evolution", icon = icon("chart-area")),
+      menuItem("Carte régionale",  tabName = "carte",     icon = icon("map")),
+      menuItem("Tableau détaillé", tabName = "tableau",   icon = icon("table"))
+    ),
+    hr(),
+    selectInput("sel_region", "Région :",
+                choices  = c("Toutes", regions),
+                selected = "Toutes"),
+    sliderInput("sel_annees", "Période :",
+                min = 2019, max = 2024,
+                value = c(2019, 2024), sep = ""),
+    selectInput("sel_indicateur", "Indicateur principal :",
+                choices = c(
+                  "PIB (Md€)"      = "pib",
+                  "Chômage (%)"    = "chomage",
+                  "Inflation (%)"  = "inflation",
+                  "Investissement" = "investissement"
+                ))
+  ),
+ 
+  dashboardBody(
+ 
+    tabItems(
+ 
+      # ── Onglet 1 : Vue d'ensemble ────────────────────────
+      tabItem(tabName = "overview",
+ 
+        fluidRow(
+          valueBoxOutput("kpi_pib",           width = 3),
+          valueBoxOutput("kpi_chomage",        width = 3),
+          valueBoxOutput("kpi_inflation",      width = 3),
+          valueBoxOutput("kpi_investissement", width = 3)
+        ),
+ 
+        fluidRow(
+          box(title = "PIB moyen par région", width = 6,
+              solidHeader = TRUE, status = "primary",
+              plotlyOutput("bar_pib", height = 320)),
+          box(title = "Chômage vs Inflation", width = 6,
+              solidHeader = TRUE, status = "warning",
+              plotlyOutput("scatter_plot", height = 320))
+        ),
+ 
+        fluidRow(
+          box(title = "Tendance mensuelle — indicateur sélectionné",
+              width = 12, solidHeader = TRUE, status = "info",
+              plotlyOutput("line_overview", height = 260))
+        )
+      ),
+ 
+      # ── Onglet 2 : Évolution ─────────────────────────────
+      tabItem(tabName = "evolution",
+ 
+        fluidRow(
+          box(title = "Série temporelle par région", width = 8,
+              solidHeader = TRUE, status = "primary",
+              plotlyOutput("ts_plot", height = 400)),
+          box(title = "Distribution annuelle (boxplot)", width = 4,
+              solidHeader = TRUE, status = "success",
+              plotlyOutput("box_plot", height = 400))
+        ),
+ 
+        fluidRow(
+          box(title = "Évolution de la dette publique moyenne", width = 12,
+              solidHeader = TRUE, status = "danger",
+              plotlyOutput("dette_plot", height = 260))
+        )
+      ),
+ 
+      # ── Onglet 3 : Carte ──────────────────────────────────
+      tabItem(tabName = "carte",
+ 
+        fluidRow(
+          box(title = "Carte des indicateurs par région", width = 12,
+              solidHeader = TRUE, status = "primary",
+              leafletOutput("map", height = 520))
+        ),
+ 
+        fluidRow(
+          box(title = "Légende & infos", width = 12,
+              solidHeader = TRUE, status = "info",
+              p("Cliquez sur un cercle pour voir les détails de la région."),
+              p("La taille des cercles est proportionnelle au PIB moyen."),
+              p("La couleur reflète le taux de chômage moyen (vert = faible, rouge = élevé)."))
+        )
+      ),
+ 
+      # ── Onglet 4 : Tableau ───────────────────────────────
+      tabItem(tabName = "tableau",
+ 
+        fluidRow(
+          box(title = "Données mensuelles détaillées", width = 12,
+              solidHeader = TRUE, status = "primary",
+              DTOutput("table_detail"))
+        )
+      )
+    )
+  )
+)
+```
+
+
+
+```{r}
+# ── 4. SERVER ─────────────────────────────────────────────
+server <- function(input, output, session) {
+ 
+  # Données filtrées réactives
+  df_filt <- reactive({
+    d <- df_mensuel %>%
+      filter(annee >= input$sel_annees[1],
+             annee <= input$sel_annees[2])
+    if (input$sel_region != "Toutes")
+      d <- d %>% filter(region == input$sel_region)
+    d
+  })
+ 
+  # Label de l'indicateur sélectionné
+  ind_label <- reactive({
+    switch(input$sel_indicateur,
+           pib            = "PIB (Md€)",
+           chomage        = "Chômage (%)",
+           inflation      = "Inflation (%)",
+           investissement = "Investissement (Md€)")
+  })
+ 
+  # ── KPIs ────────────────────────────────────────────────
+  output$kpi_pib <- renderValueBox({
+    val <- mean(df_filt()$pib, na.rm = TRUE)
+    valueBox(
+      value    = paste0(round(val, 1), " Md€"),
+      subtitle = "PIB moyen",
+      icon     = icon("euro-sign"),
+      color    = "blue"
+    )
+  })
+ 
+  output$kpi_chomage <- renderValueBox({
+    val <- mean(df_filt()$chomage, na.rm = TRUE)
+    valueBox(
+      value    = paste0(round(val, 1), " %"),
+      subtitle = "Taux de chômage",
+      icon     = icon("users"),
+      color    = if (val > 8) "red" else "green"
+    )
+  })
+ 
+  output$kpi_inflation <- renderValueBox({
+    val <- mean(df_filt()$inflation, na.rm = TRUE)
+    valueBox(
+      value    = paste0(round(val, 2), " %"),
+      subtitle = "Inflation moyenne",
+      icon     = icon("arrow-trend-up"),
+      color    = if (val > 3) "red" else "yellow"
+    )
+  })
+ 
+  output$kpi_investissement <- renderValueBox({
+    val <- sum(df_filt()$investissement, na.rm = TRUE)
+    valueBox(
+      value    = paste0(round(val / 1000, 1), " Md€"),
+      subtitle = "Investissement total",
+      icon     = icon("building"),
+      color    = "purple"
+    )
+  })
+ 
+  # ── Barplot PIB par région ───────────────────────────────
+  output$bar_pib <- renderPlotly({
+    d <- df_filt() %>%
+      group_by(region) %>%
+      summarise(pib_moy = mean(pib), .groups = "drop") %>%
+      arrange(desc(pib_moy))
+ 
+    plot_ly(d, x = ~reorder(region, pib_moy), y = ~pib_moy,
+            type = "bar", marker = list(color = "#3b82f6")) %>%
+      layout(
+        xaxis  = list(title = "", tickangle = -35),
+        yaxis  = list(title = "PIB moyen (Md€)"),
+        margin = list(b = 100),
+        paper_bgcolor = "rgba(0,0,0,0)",
+        plot_bgcolor  = "rgba(0,0,0,0)",
+        font = list(color = "#333")
+      )
+  })
+ 
+  # ── Scatter chômage vs inflation ─────────────────────────
+  output$scatter_plot <- renderPlotly({
+    d <- df_filt() %>%
+      group_by(region) %>%
+      summarise(
+        chomage   = mean(chomage),
+        inflation = mean(inflation),
+        pib       = mean(pib),
+        .groups   = "drop"
+      )
+ 
+    plot_ly(d, x = ~chomage, y = ~inflation, text = ~region,
+            size = ~pib, color = ~chomage,
+            colors = c("#22c55e", "#ef4444"),
+            type = "scatter", mode = "markers",
+            marker = list(sizemode = "diameter", opacity = 0.7)) %>%
+      layout(
+        xaxis = list(title = "Chômage (%)"),
+        yaxis = list(title = "Inflation (%)"),
+        paper_bgcolor = "rgba(0,0,0,0)",
+        plot_bgcolor  = "rgba(0,0,0,0)",
+        font = list(color = "#333"),
+        showlegend = FALSE
+      )
+  })
+ 
+  # ── Ligne tendance mensuelle ─────────────────────────────
+  output$line_overview <- renderPlotly({
+    ind <- input$sel_indicateur
+    d <- df_filt() %>%
+      group_by(date) %>%
+      summarise(val = mean(.data[[ind]], na.rm = TRUE), .groups = "drop")
+ 
+    plot_ly(d, x = ~date, y = ~val, type = "scatter", mode = "lines",
+            line = list(color = "#6366f1", width = 2.5),
+            fill = "tozeroy", fillcolor = "rgba(99,102,241,0.15)") %>%
+      layout(
+        xaxis = list(title = "Date"),
+        yaxis = list(title = ind_label()),
+        paper_bgcolor = "rgba(0,0,0,0)",
+        plot_bgcolor  = "rgba(0,0,0,0)",
+        font = list(color = "#333")
+      )
+  })
+ 
+  # ── Série temporelle par région ──────────────────────────
+  output$ts_plot <- renderPlotly({
+    ind <- input$sel_indicateur
+    d <- df_filt() %>%
+      group_by(date, region) %>%
+      summarise(val = mean(.data[[ind]], na.rm = TRUE), .groups = "drop")
+ 
+    p <- plot_ly()
+    for (r in unique(d$region)) {
+      sub <- d %>% filter(region == r)
+      p <- add_trace(p, data = sub, x = ~date, y = ~val,
+                     name = r, type = "scatter", mode = "lines")
+    }
+    p %>% layout(
+      xaxis  = list(title = "Date"),
+      yaxis  = list(title = ind_label()),
+      legend = list(orientation = "h", y = -0.25),
+      paper_bgcolor = "rgba(0,0,0,0)",
+      plot_bgcolor  = "rgba(0,0,0,0)",
+      font = list(color = "#333")
+    )
+  })
+ 
+  # ── Boxplot distribution annuelle ────────────────────────
+  output$box_plot <- renderPlotly({
+    ind <- input$sel_indicateur
+    d <- df_filt() %>% mutate(annee = as.factor(annee))
+ 
+    plot_ly(d, x = ~annee, y = ~.data[[ind]],
+            type = "box", color = ~annee) %>%
+      layout(
+        xaxis = list(title = "Année"),
+        yaxis = list(title = ind_label()),
+        showlegend = FALSE,
+        paper_bgcolor = "rgba(0,0,0,0)",
+        plot_bgcolor  = "rgba(0,0,0,0)",
+        font = list(color = "#333")
+      )
+  })
+ 
+  # ── Dette publique ───────────────────────────────────────
+  output$dette_plot <- renderPlotly({
+    d <- df_filt() %>%
+      group_by(date) %>%
+      summarise(dette = mean(dette_pub, na.rm = TRUE), .groups = "drop")
+ 
+    plot_ly(d, x = ~date, y = ~dette, type = "scatter", mode = "lines+markers",
+            line = list(color = "#ef4444", width = 2),
+            marker = list(size = 4, color = "#ef4444")) %>%
+      layout(
+        xaxis = list(title = "Date"),
+        yaxis = list(title = "Dette publique (% PIB)"),
+        paper_bgcolor = "rgba(0,0,0,0)",
+        plot_bgcolor  = "rgba(0,0,0,0)",
+        font = list(color = "#333")
+      )
+  })
+ 
+  # ── Carte Leaflet ────────────────────────────────────────
+  output$map <- renderLeaflet({
+    d <- df_region
+ 
+    pal <- colorNumeric(
+      palette = c("#22c55e", "#facc15", "#ef4444"),
+      domain  = d$chomage_moy
+    )
+ 
+    leaflet(d) %>%
+      addProviderTiles(providers$CartoDB.Positron) %>%
+      addCircleMarkers(
+        lng    = ~lng, lat = ~lat,
+        radius = ~rescale(pib_moy, to = c(8, 30)),
+        color  = ~pal(chomage_moy),
+        fillOpacity = 0.75,
+        stroke = TRUE, weight = 1,
+        popup  = ~paste0(
+          "<b>", region, "</b><br>",
+          "PIB moyen : ",        pib_moy,       " Md€<br>",
+          "Chômage : ",          chomage_moy,    " %<br>",
+          "Inflation : ",        inflation_moy,  " %<br>",
+          "Investissement : ",   format(investissement, big.mark = " "), " Md€"
+        )
+      ) %>%
+      addLegend(
+        pal      = pal,
+        values   = ~chomage_moy,
+        title    = "Chômage (%)",
+        position = "bottomright"
+      )
+  })
+ 
+  # ── Tableau DT ───────────────────────────────────────────
+  output$table_detail <- renderDT({
+    df_filt() %>%
+      select(date, region, pib, chomage, inflation, investissement, dette_pub) %>%
+      arrange(desc(date)) %>%
+      rename(
+        "Date"            = date,
+        "Région"          = region,
+        "PIB (Md€)"       = pib,
+        "Chômage (%)"     = chomage,
+        "Inflation (%)"   = inflation,
+        "Investissement"  = investissement,
+        "Dette pub. (%)"  = dette_pub
+      ) %>%
+      datatable(
+        filter    = "top",
+        rownames  = FALSE,
+        extensions = "Buttons",
+        options   = list(
+          pageLength = 15,
+          dom        = "Bfrtip",
+          buttons    = c("csv", "excel"),
+          scrollX    = TRUE
+        )
+      ) %>%
+      formatRound(columns = c("PIB (Md€)", "Chômage (%)", "Inflation (%)",
+                               "Investissement", "Dette pub. (%)"), digits = 2)
+  })
+}
+```
+
+
+```{r}
+# ── 5. Lancement ──────────────────────────────────────────
+shinyApp(ui = ui, server = server)
+ 
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+```{r}
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,156 @@
+
+
+
+```{r}
+library(evd)
+library(evir)
+library(evmix)
+library(extRemes)
+library(VGAM)
+
+```
+
+```{r}
+par(mar=c(1,1,1,1))
+detach(package:evir)
+detach(package:evmix)
+detach(package:extRemes)
+
+```
+```{r}
+n   <- 30    ### taille du bloc
+N   <- 100   ### Nombre de blocs
+X   <- rep(0, n * N)
+B   <- rep(0, n)
+Xmax <- rep(0, N)   ###
+ 
+# Générer la suite Exp(1)
+X <- rexp(n * N)    ###
+hist(X, col = "blue")
+par(mfrow = c(2, 1))
+ 
+```
+```{r}
+
+# Calcul des maxima par blocs
+for (i in 1:N) {
+  B      <- X[((i - 1) * n + 1):(i * n)]
+  Xmax[i] <- max(B)
+}
+ 
+# Centrage : Xmax - log(n) -> Gumbel(0,1)
+Ymax <- Xmax - log(n)
+ 
+# Histogramme + densité Gumbel
+par(mfrow = c(1, 1))
+hist(Ymax,
+     freq    = FALSE,
+     breaks  = 20,
+     col     = "blue",
+     border  = "white",
+     main    = "Exo 1 - Xmax - log(n) vs Gumbel(0,1)",
+     xlab    = "Xmax - log(n)")
+```
+```{r}
+x_seq <- seq(min(Ymax) - 1, max(Ymax) + 1, length.out = 300)
+lines(x_seq, dgumbel(x_seq, loc = 0, scale = 1), col = "red", lwd = 2)
+legend("topright",
+       legend = c("Histogramme", "Gumbel(0,1)"),
+       col    = c("blue", "red"),
+       lty    = c(1, 1), lwd = 2)
+```
+
+```{r}
+
+x_seq <- seq(min(Ymax) - 1, max(Ymax) + 1, length.out = 300)
+lines(x_seq, dgumbel(x_seq, loc = 0, scale = 1), col = "red", lwd = 2)
+legend("topright",
+       legend = c("Histogramme", "Gumbel(0,1)"),
+       col    = c("blue", "red"),
+       lty    = c(1, 1), lwd = 2)
+ 
+# Test KS - H0 : Ymax ~ Gumbel(0,1)
+ks_res1 <- ks.test(Ymax, "pgumbel", loc = 0, scale = 1)
+print(ks_res1)
+cat("p-value =", ks_res1$p.value, "\n")
+cat(ifelse(ks_res1$p.value > 0.05,
+           "=> On NE rejette PAS H0 : Gumbel confirmée\n",
+           "=> On REJETTE H0\n"))
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## exo 2 
+
+```{r}
+ 
+library(evd)
+library(VGAM)
+
+```
+
+```{r}
+n     <- 30 
+N     <- 100    
+alpha <- 2
+```
+
+```{r}
+# 1) Générer la suite Pareto(alpha)
+set.seed(42)
+X2 <- rpareto(n * N, scale = 1, shape = alpha)
+# Vérification : doit être > 1
+cat("Min de X2 :", min(X2), "\n")
+hist(X2, col = "blue", border = "white",
+     main = "Exo 2 - Loi de Pareto simulée", xlab = "x",
+     xlim = c(1, quantile(X2, 0.98)))
+```
+```{r}
+# 2) Maxima par blocs
+Xmax2 <- rep(0, N)
+for (i in 1:N) {
+  B        <- X2[((i - 1) * n + 1):(i * n)]
+  Xmax2[i] <- max(B)
+}
+ 
+cat("Résumé des maxima :\n")
+print(summary(Xmax2))
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

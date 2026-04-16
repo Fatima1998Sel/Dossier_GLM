@@ -1,0 +1,4 @@
+"0","x=200"
+"0","#simulation loi normale"
+"0","xnorm<-rnorm(x,mean=0,sd=1)"
+"0","plot(xnorm)"
